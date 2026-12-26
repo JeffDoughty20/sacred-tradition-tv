@@ -10,9 +10,8 @@ export const revalidate = 900
 // MISSION PROGRESS — update these by hand as gifts come in, then push.
 // ---------------------------------------------------------------------------
 const GOAL: number = 5000          // Roku channel build + publish
-const RAISED: number = 75          // total received so far, all gifts (use the gross amount, not after fees)
-const SUPPORTERS: number = 3       // people who have given anything, one-time or monthly
-const MEMBERS: number = 0          // of those, how many are on the $10/month Founding Member plan
+const RAISED: number = 175         // total received so far, all gifts (use the gross amount, not after fees)
+const SUPPORTERS: number = 6       // people who have given, any amount, any way
 
 const MONTHLY_LINK = 'https://buy.stripe.com/14A6oH3Gz2V53UR66ndjO01'
 const ONE_TIME_LINK = 'https://donate.stripe.com/28EeVdfphanxfDzdyPdjO00'
@@ -76,19 +75,16 @@ export default async function Home() {
             </div>
             <div className={styles.progressLabels}>
               <span>${RAISED.toLocaleString()} of ${GOAL.toLocaleString()} raised</span>
-              <span>
-                {SUPPORTERS} {SUPPORTERS === 1 ? 'supporter' : 'supporters'}
-                {MEMBERS > 0 && ` · ${MEMBERS} Founding ${MEMBERS === 1 ? 'Member' : 'Members'}`}
-              </span>
+              <span>{SUPPORTERS} {SUPPORTERS === 1 ? 'supporter' : 'supporters'}</span>
             </div>
           </div>
 
           <div className={styles.missionButtons}>
-            <a href={MONTHLY_LINK} target="_blank" rel="noopener noreferrer" className={styles.missionPrimary}>
-              Become a Founding Member &middot; $10/month
+            <a href={ONE_TIME_LINK} target="_blank" rel="noopener noreferrer" className={styles.missionPrimary}>
+              Make a Gift
             </a>
-            <a href={ONE_TIME_LINK} target="_blank" rel="noopener noreferrer" className={styles.missionSecondary}>
-              Give once
+            <a href={MONTHLY_LINK} target="_blank" rel="noopener noreferrer" className={styles.missionSecondary}>
+              Give $10 a month
             </a>
           </div>
 
@@ -136,20 +132,20 @@ export default async function Home() {
           </p>
           <div className={styles.donationButtons}>
             <a
-              href={MONTHLY_LINK}
+              href={ONE_TIME_LINK}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.donateButton}
             >
-              Give $10 a Month
+              Make a Gift
             </a>
             <a
-              href={ONE_TIME_LINK}
+              href={MONTHLY_LINK}
               target="_blank"
               rel="noopener noreferrer"
               className={styles.donateButtonOutline}
             >
-              Give Once
+              Give $10 a Month
             </a>
           </div>
           <p className={styles.donationNote}>
