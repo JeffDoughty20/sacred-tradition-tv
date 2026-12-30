@@ -141,7 +141,8 @@ export const CHANNEL_NAMES: Record<string, string> = {
 const CACHE_TTL = 15 * 60 * 1000
 const TODAY_HOURS = 24
 const WEEK_HOURS = 7 * 24
-const MAX_PER_CHANNEL = 15
+const MAX_PER_CHANNEL = 30   // channels like SSPX Seminary USA post 4+ streams a day; this costs no extra quota
+const LOOKUP_DAYS = 45       // only look up videos created in the last ~6 weeks (a stream can be scheduled well before it airs)
 
 let cache: { data: ScheduleData | null; time: number } = { data: null, time: 0 }
 
@@ -221,7 +222,16 @@ export async function getSchedule(): Promise<ScheduleData> {
     return cache.data ? { ...cache.data, debug } : empty(debug)
   }
 
-  const videoIds = Array.from(new Set(allItems.map((i) => i.playlistItem.contentDetails?.videoId).filter(Boolean)))
+  // Skip old uploads before the (paid) detail lookup. A video's creation date is never
+  // after the day it airs, so anything created more than LOOKUP_DAYS ago can't be live,
+  // upcoming, or recorded within the last week.
+  const lookupCutoff = now - LOOKUP_DAYS * 24 * 3600 * 1000
+  const recentItems = allItems.filter((i) => {
+    const created = i.playlistItem.contentDetails?.videoPublishedAt || i.playlistItem.snippet?.publishedAt
+    return !created || new Date(created).getTime() >= lookupCutoff
+  })
+  debug.videosRecent = recentItems.length
+  const videoIds = Array.from(new Set(recentItems.map((i) => i.playlistItem.contentDetails?.videoId).filter(Boolean)))
   const details = await fetchVideoDetails(videoIds, apiKey)
 
   const streams: Stream[] = []
@@ -231,7 +241,7 @@ export async function getSchedule(): Promise<ScheduleData> {
   const todayCutoff = new Date(now - TODAY_HOURS * 3600 * 1000)
   const weekCutoff = new Date(now - WEEK_HOURS * 3600 * 1000)
 
-  for (const entry of allItems) {
+  for (const entry of recentItems) {
     const videoId = entry.playlistItem.contentDetails?.videoId
     if (!videoId || seen.has(videoId)) continue
     seen.add(videoId)
@@ -244,7 +254,14 @@ export async function getSchedule(): Promise<ScheduleData> {
     const title = snippet.title || entry.playlistItem.snippet?.title || ''
     const channelName = CHANNEL_NAMES[channelId] || snippet.channelTitle || entry.playlistItem.snippet?.channelTitle || ''
     const thumbnail = snippet.thumbnails?.high?.url || snippet.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${videoId}/hqdefault.jpg`
-    const publishedAt = entry.playlistItem.contentDetails?.videoPublishedAt || entry.playlistItem.snippet?.publishedAt || ''
+    // For a finished live stream, date it by when it actually aired, not when it was created.
+    // Parishes often schedule streams days ahead, and the creation date would push today's
+    // Mass out of "Today" (or out of the week entirely).
+    const publishedAt =
+      live.actualStartTime ||
+      entry.playlistItem.contentDetails?.videoPublishedAt ||
+      entry.playlistItem.snippet?.publishedAt ||
+      ''
 
     if (status === 'live') {
       streams.push({ title, videoId, channelId, channelName, startTime: live.actualStartTime || null, isLive: true, thumbnail })
